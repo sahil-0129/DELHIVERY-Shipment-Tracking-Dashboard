@@ -2,7 +2,6 @@
 
 An interactive **Power BI** dashboard that tracks shipment delivery performance for a Delhivery-style logistics network. It measures SLA adherence, transit speed, return-to-origin (RTO) losses, and the root causes of delays, across service types, origin hubs, and destination zones.
 
-![Dashboard Overview](images/dashboard_overview.png)
 
 > The image above is a rendering of the dashboard's single report page, built from the data in the `.pbix` model. Replace it with a screenshot taken directly from Power BI Desktop if you want pixel-exact output.
 
