@@ -1,0 +1,171 @@
+# 🚚 Delhivery Shipment Tracking & SLA Performance Dashboard
+
+An interactive **Power BI** dashboard that tracks shipment delivery performance for a Delhivery-style logistics network. It measures SLA adherence, transit speed, return-to-origin (RTO) losses, and the root causes of delays, across service types, origin hubs, and destination zones.
+
+![Dashboard Overview](images/dashboard_overview.png)
+
+> The image above is a rendering of the dashboard's single report page, built from the data in the `.pbix` model. Replace it with a screenshot taken directly from Power BI Desktop if you want pixel-exact output.
+
+---
+
+## 📌 Project Objective
+
+Logistics teams need to know whether parcels reach customers **on time**, where they fail, and **why**. This dashboard answers:
+
+- What share of shipments are delivered within SLA?
+- How fast do shipments move on average?
+- How many shipments are lost to RTO?
+- Which service types, hubs, and zones underperform?
+- What are the main reasons behind delays and failures?
+
+---
+
+## 📊 Headline KPIs
+
+| KPI | Value | Definition |
+|---|---|---|
+| **Total Shipments** | **300** | Count of all shipment records |
+| **OTD % (On-Time Delivery)** | **75.2%** | On-time shipments ÷ shipments that are not "In Transit" |
+| **Avg Transit Days** | **4.11** | Average of `Transit_Days` |
+| **RTO Rate %** | **7.7%** | RTO shipments ÷ total shipments |
+
+---
+
+## 🔍 Key Insights
+
+- **Delivery outcome mix:** 218 delivered on time, 49 delayed, 23 returned to origin (RTO), 10 still in transit.
+- **Service type matters most:** Air delivers on time **92.5%** of the time with ~1.9 days average transit. Express (71.8%) and Surface (72.7%) trail well behind. Surface is the slowest at ~5 days.
+- **Surface dominates volume:** 57.7% of shipments use Surface, 29.0% Express, 13.3% Air.
+- **Hub performance varies widely:** Nelamangala (Bengaluru) leads at **84.6%** OTD, while Bhiwandi (Mumbai) is lowest at **63.8%** despite handling the most volume (59 shipments).
+- **Zone performance:** South is the strongest destination zone (81.2% OTD), while North is the weakest (70.8%) and also has the most delayed shipments (16).
+- **Top delay reasons (72 delayed or RTO shipments):** Customer Unavailable (18), Hub Congestion (17), Incomplete Address / Pincode (12), Weather / Route Disruption (12), COD Refused (9), Linehaul Vehicle Delay (4).
+- **Controllable causes:** Hub congestion and address/pincode issues are operational and data-quality problems that can be reduced. Customer unavailability and COD refusals point to last-mile and verification improvements.
+
+> All figures are computed from the dataset embedded in the `.pbix` file (dispatch dates 1 Oct 2026 to 1 Dec 2026).
+
+---
+
+## 🧱 Dashboard Layout (Single Page, 1920 × 1080)
+
+| Visual | Type | Purpose |
+|---|---|---|
+| Title banner | Text box | Dashboard heading |
+| KPI cards | Card (multi-value) | Total Shipments, OTD %, Avg Transit Days, RTO Rate % |
+| Shipment_Status | Slicer | Filter by Delayed / Delivered / In Transit / RTO |
+| Origin_Hub | Slicer | Filter by dispatch hub |
+| Shipments by Service Type | Donut chart | Volume split across Surface, Express, Air |
+| Shipments by Delay Reason | Clustered bar chart | Ranks causes of delay (excludes "None") |
+| Destination Zone × Delivery Performance | Clustered column chart | Compares on-time, delayed, RTO, in-transit counts per zone |
+| Shipment Details | Table | AWB-level drill-down (hub, city, service, transit days, status) |
+
+All visuals are cross-filtered by the two slicers.
+
+**Theme:** Custom *Executive Dark Teal* on a `#131E2E` page background.
+
+---
+
+## 🗂️ Data Model
+
+**Source:** Excel workbook `Delhivery_Shipment_Tracking_Data.xlsx` (sheet `Shipment_Data`), loaded through Power Query with promoted headers and typed columns.
+
+**Table:** `Shipment_Data` (300 rows, 17 columns)
+
+| Column | Type | Description |
+|---|---|---|
+| `AWB_Number` | Text | Air waybill / tracking number |
+| `Order_ID` | Text | Order reference |
+| `Dispatch_Date` | Date | Date shipment left the hub |
+| `Expected_Delivery_Date` | Date | SLA-based promised date |
+| `Actual_Delivery_Date` | Date | Actual delivery date (blank if not delivered) |
+| `Origin_Hub` | Text | Dispatch hub (6 hubs) |
+| `Destination_City` | Text | Delivery city (20 cities) |
+| `Destination_Zone` | Text | North / South / East / West / Central |
+| `Service_Type` | Text | Surface / Express / Air |
+| `Payment_Mode` | Text | Prepaid / COD |
+| `Weight_Kg` | Decimal | Shipment weight |
+| `Freight_Cost_INR` | Decimal | Freight charge in ₹ |
+| `SLA_Days` | Integer | Promised delivery window |
+| `Transit_Days` | Integer | Days taken in transit |
+| `Shipment_Status` | Text | Delivered / Delayed / RTO / In Transit |
+| `Delivery_Performance` | Text | On-Time / Delayed / RTO / In Transit |
+| `Delay_Reason` | Text | Cause of delay or failure ("None" if on time) |
+
+Date hierarchies are auto-generated by Power BI (`LocalDateTable`).
+
+### DAX Measures
+
+```DAX
+Total Shipments = COUNTROWS(Shipment_Data)
+
+OTD % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Shipment_Data), Shipment_Data[Delivery_Performance] = "On-Time"),
+    CALCULATE(COUNTROWS(Shipment_Data), Shipment_Data[Shipment_Status] <> "In Transit"),
+    0
+)
+
+Avg Transit Days = AVERAGE(Shipment_Data[Transit_Days])
+
+RTO Rate % =
+DIVIDE(
+    CALCULATE(COUNTROWS(Shipment_Data), Shipment_Data[Shipment_Status] = "RTO"),
+    COUNTROWS(Shipment_Data),
+    0
+)
+```
+
+**Design note:** OTD % excludes in-transit shipments from the denominator so that parcels still on their way don't unfairly lower the score.
+
+---
+
+## 🛠️ Tools & Skills Demonstrated
+
+- **Power BI Desktop** (report design, slicers, cross-filtering, custom theme)
+- **Power Query (M)** for data import and type transformation
+- **DAX** for KPI measures with `CALCULATE`, `DIVIDE`, `COUNTROWS`
+- **Logistics analytics:** SLA tracking, OTD, RTO, root-cause analysis
+- **Data storytelling** with a dark executive-style layout
+
+---
+
+## 🚀 How to Use
+
+1. Download or clone this repository.
+2. Open `Delhivery_Shipment_Tracking_Dashboard_pbix.pbix` in **Power BI Desktop** (latest version recommended).
+3. If prompted, point the Power Query source to your local copy of `Delhivery_Shipment_Tracking_Data.xlsx` (*Home → Transform data → Data source settings*). The original path was a local Downloads folder.
+4. Use the **Shipment_Status** and **Origin_Hub** slicers to explore the data.
+
+---
+
+## 📁 Repository Structure
+
+```
+├── Delhivery_Shipment_Tracking_Dashboard_pbix.pbix   # Power BI report
+├── Delhivery_Shipment_Tracking_Data.xlsx             # Source data (add to repo)
+├── images/
+│   └── dashboard_overview.png                        # Dashboard output
+└── README.md
+```
+
+---
+
+## 💡 Recommendations Drawn from the Dashboard
+
+1. **Investigate Bhiwandi (Mumbai) hub**, since it has the highest volume and the lowest OTD (63.8%). Capacity or sorting bottlenecks are likely.
+2. **Reduce hub congestion** with better load planning and sort-center scheduling.
+3. **Validate address and pincode at order time** to cut failed deliveries.
+4. **Add delivery-confirmation steps** (calls, WhatsApp or OTP) to reduce "Customer Unavailable" and COD refusals.
+5. **Review North-zone lanes**, which have the most delayed shipments.
+6. **Promote Air or Express for time-critical orders**, as Surface has the slowest transit.
+
+---
+
+## 👤 Author
+
+**Sahil**: MBA (Business Analytics), UPES Dehradun
+
+> ⭐ If you found this project useful, consider giving the repository a star.
+
+---
+
+*Built as a portfolio and learning project. Shipment data is sample data and not official Delhivery figures.*
